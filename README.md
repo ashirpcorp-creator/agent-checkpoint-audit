@@ -1,2 +1,41 @@
-# agent-checkpoint-audit
-Offline agent checkpoint transition auditor with bounded retries and uncertainty reconciliation.
+# Agent Checkpoint Audit
+
+A model-independent, dependency-free checker for adjacent agent supervisor snapshots. It catches silent state rollback, task loss, unauthorized retry transitions and uncertain outcomes that were marked successful without a separate reconciliation reference. It never replays agent calls or starts a worker.
+
+### Why another agent tool?
+
+Large agent frameworks run tools, maintain memory and coordinate parallel workers. This checker does none of those; use it alongside a scheduler or local model supervisor to validate the **transition between two saved, independently reviewed checkpoints**. [Agent Workplan](https://github.com/ashirpcorp-creator/agent-workplan) proposes work in a current snapshot; [Local AI Receipt Check](https://github.com/ashirpcorp-creator/local-ai-receipt-check) validates receipt coverage and optionally artifact bytes. Checkpoint Audit catches invalid state changes between snapshots; it does not replace either tool.
+
+## Quick start
+
+Python 3.9+, standard library only.
+
+```sh
+python checkpoint_audit.py examples/before.json examples/after.json
+python checkpoint_audit.py examples/before.json examples/unsafe.json
+python -m unittest -v
+```
+
+The synthetic safe example preserves an uncertain receipt's hash and attaches a separate reconciliation hash; the unsafe example tries to dispatch the uncertain task again. Exit 0 means structural match, 1 means HOLD, 2 means unreadable/malformed JSON. A match does not prove permission, identity, actual execution or semantic quality.
+
+## Snapshot format
+
+There are exactly four fields: `graph_sha256` (lowercase 64 hex; trusted fixed task graph reference), `sequence` (integer 0..2^53-1), `previous_sha256` (null at sequence zero, otherwise lowercase 64 hex) and `tasks` (object keyed by stable, non-secret ASCII task IDs). Current sequence must equal previous + 1, task IDs and graph hash must be unchanged, and current predecessor digest must match the supplied previous snapshot. Digest is SHA-256 of canonical JSON using sorted object keys, ASCII escapes, compact separators and no newline. Use `checkpoint_audit.digest(snapshot)` or the `current_sha256` output. The supplied previous snapshot must be independently trusted; the CLI does not inspect older history.
+
+Each task contains exactly `state`, `attempt`, `receipt_sha256` and `reconciliation_sha256`. Pending has attempt 0; running has attempt 1 or 2; both have null evidence. Completed or uncertain attempts have an independently supplied receipt digest; only reconciliation of an uncertain result may add a separate reconciliation digest.
+
+| Previous | Permitted next |
+| --- | --- |
+| pending | running attempt 1 |
+| running | accepted, terminal, uncertain, or retryable (first attempt only), same attempt, receipt digest |
+| retryable (attempt 1) | running attempt 2 |
+| uncertain | accepted or terminal, same attempt, unchanged original receipt plus separate reconciliation digest |
+| accepted / terminal | unchanged only |
+
+All states may remain identical for an adjacent checkpoint. A second failure is terminal, and uncertainty cannot automatically become retryable or running. Explicit graph changes require a separately managed new baseline rather than rewriting the previous graph. No cancellation or dispatch is performed.
+
+The checker accepts a maximum 20,000 tasks and 16 MB per JSON input, rejects duplicate JSON keys, reports offending non-secret task IDs and states, and does not print receipt or prompt contents.
+
+## Security and limitations
+
+Checkpoint links are integrity comparisons, **not signatures**. A party that controls both snapshots can recompute them. Use a trusted immutable previous checkpoint and independent access controls, verify real receipts/artifacts and reconciliation records externally, and serialize writes using a manager lock or transaction. A match cannot prove that an external action was authorized or occurred. The tool checks supplied graph-hash and receipt-hash shape and consistency, not their underlying bytes or provenance. It never executes scripts, grants access, calls a model or mutates files. Do not store credentials, private prompts or personal data in task IDs. MIT licensed.

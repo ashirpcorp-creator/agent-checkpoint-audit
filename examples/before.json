@@ -1,0 +1,19 @@
+{
+  "graph_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "sequence": 0,
+  "previous_sha256": null,
+  "tasks": {
+    "inspect": {
+      "state": "uncertain",
+      "attempt": 1,
+      "receipt_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "reconciliation_sha256": null
+    },
+    "report": {
+      "state": "pending",
+      "attempt": 0,
+      "receipt_sha256": null,
+      "reconciliation_sha256": null
+    }
+  }
+}

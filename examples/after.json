@@ -1,0 +1,19 @@
+{
+  "graph_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "sequence": 1,
+  "previous_sha256": "8453c1457ed1b9d13508c2034935b76442096347f8d2e1ebc970113068d61a27",
+  "tasks": {
+    "inspect": {
+      "state": "accepted",
+      "attempt": 1,
+      "receipt_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "reconciliation_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "report": {
+      "state": "pending",
+      "attempt": 0,
+      "receipt_sha256": null,
+      "reconciliation_sha256": null
+    }
+  }
+}
