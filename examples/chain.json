@@ -1,0 +1,54 @@
+[
+  {
+    "graph_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "sequence": 0,
+    "previous_sha256": null,
+    "tasks": {
+      "t": {
+        "state": "pending",
+        "attempt": 0,
+        "receipt_sha256": null,
+        "reconciliation_sha256": null
+      }
+    }
+  },
+  {
+    "graph_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "sequence": 1,
+    "previous_sha256": "517f0809a0de624aa9bd312503765f6fdbbee4fee7bc82b85caf90f1433358e8",
+    "tasks": {
+      "t": {
+        "state": "running",
+        "attempt": 1,
+        "receipt_sha256": null,
+        "reconciliation_sha256": null
+      }
+    }
+  },
+  {
+    "graph_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "sequence": 2,
+    "previous_sha256": "88d7a089a0dba39fde61cecef9e515f652a2c6878bb13344159745924f37ada7",
+    "tasks": {
+      "t": {
+        "state": "uncertain",
+        "attempt": 1,
+        "receipt_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "reconciliation_sha256": null
+      }
+    }
+  },
+  {
+    "graph_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "sequence": 3,
+    "previous_sha256": "44c2211246a351aee8d8ee09db7a5e24f2a76d4054e9367baa623388b7e56a2b",
+    "tasks": {
+      "t": {
+        "state": "accepted",
+        "attempt": 1,
+        "receipt_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "reconciliation_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      }
+    }
+  }
+]

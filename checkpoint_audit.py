@@ -99,12 +99,48 @@ def read(path):
     if len(data)>LIMIT:raise ValueError("Input too large")
     return json.loads(data.decode("utf-8"),object_pairs_hook=unique)
 
+MAX_CHAIN_SNAPSHOTS=256
+MAX_CHAIN_TASK_ROWS=200_000
+
+def audit_chain(snapshots,expected_anchor):
+    """Validate a bounded, ordered history from a separately trusted anchor digest."""
+    def hold(reason,index=0,checked=0):
+        return {"status":"HOLD","reason":reason,"failed_transition":index,
+                "validated_transitions":checked,"authorization_granted":False}
+    if not isinstance(snapshots,list) or not 2<=len(snapshots)<=MAX_CHAIN_SNAPSHOTS:
+        return hold("INVALID_CHAIN")
+    if not ishash(expected_anchor) or not valid_snapshot(snapshots[0]) or digest(snapshots[0])!=expected_anchor:
+        return hold("ANCHOR_MISMATCH")
+    # Bound aggregate work even when called directly rather than through file limits.
+    rows=len(snapshots[0]["tasks"])
+    for i in range(1,len(snapshots)):
+        current=snapshots[i]
+        if not valid_snapshot(current):
+            return hold("INVALID_SNAPSHOT",i,i-1)
+        rows+=len(current["tasks"])
+        if rows>MAX_CHAIN_TASK_ROWS:
+            return hold("CHAIN_ROW_LIMIT",i,i-1)
+        result=audit(snapshots[i-1],current)
+        if result["status"]!="MATCH":
+            return hold(result["reason"],i,i-1)
+    return {"status":"MATCH","validated_transitions":len(snapshots)-1,
+            "states":result["states"],"current_sha256":result["current_sha256"],
+            "authorization_granted":False}
+
 def main(argv=None):
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("previous",type=Path)
-    p.add_argument("current",type=Path)
+    p.add_argument("previous",type=Path,nargs="?")
+    p.add_argument("current",type=Path,nargs="?")
+    p.add_argument("--chain",type=Path,help="JSON array of adjacent snapshots")
+    p.add_argument("--anchor",help="Separately trusted first snapshot digest")
     args=p.parse_args(argv)
-    try:result=audit(read(args.previous),read(args.current))
+    if args.chain is not None:
+        if args.previous is not None or args.current is not None or args.anchor is None:
+            p.error("--chain requires --anchor and no positional inputs")
+    elif args.previous is None or args.current is None or args.anchor is not None:
+        p.error("Supply two snapshots or --chain with --anchor")
+    try:
+        result=audit_chain(read(args.chain),args.anchor) if args.chain is not None else audit(read(args.previous),read(args.current))
     except (OSError,ValueError,RecursionError,UnicodeError):
         print("Unable to read valid bounded UTF-8 JSON snapshots.",file=sys.stderr)
         return 2

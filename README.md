@@ -44,6 +44,14 @@ All states may remain identical for an adjacent checkpoint. A second failure is 
 
 The checker accepts a maximum 20,000 tasks and 16 MB per JSON input, rejects duplicate JSON keys, reports offending non-secret task IDs and states, and does not print receipt or prompt contents.
 
+## Audit a full bounded chain
+
+```sh
+python checkpoint_audit.py --chain examples/chain.json --anchor 517f0809a0de624aa9bd312503765f6fdbbee4fee7bc82b85caf90f1433358e8
+```
+
+The example's anchor is synthetic; in real work supply a digest independently retained by the authorized supervisor before the rest of the chain was produced. A chain is a JSON array of two to 256 adjacent snapshots, at most 200,000 aggregate task rows and 16 MB. Every transition must match in order. A failure returns HOLD and a 1-based failed transition index (0 for an invalid anchor/chain); previously validated transition count is diagnostic only, and no final state counts are returned. A completely matching chain returns final states and latest digest, not execution proof. A valid prefix is not acceptance of a broken chain. The two-file mode is unchanged.
+
 ## Security and limitations
 
 Checkpoint links are integrity comparisons, **not signatures**. A party that controls both snapshots can recompute them. Use a trusted immutable previous checkpoint and independent access controls, verify real receipts/artifacts and reconciliation records externally, and serialize writes using a manager lock or transaction. A match cannot prove that an external action was authorized or occurred. The tool checks supplied graph-hash and receipt-hash shape and consistency, not their underlying bytes or provenance. It never executes scripts, grants access, calls a model or mutates files. Do not store credentials, private prompts or personal data in task IDs. MIT licensed.
