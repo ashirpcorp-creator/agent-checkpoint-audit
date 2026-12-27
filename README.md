@@ -18,6 +18,14 @@ python -m unittest -v
 
 The synthetic safe example preserves an uncertain receipt's hash and attaches a separate reconciliation hash; the unsafe example tries to dispatch the uncertain task again. Exit 0 means structural match, 1 means HOLD, 2 means unreadable/malformed JSON. A match does not prove permission, identity, actual execution or semantic quality.
 
+### Three-tool interrupted-workflow walkthrough
+
+```sh
+python examples/demo_supervised_wave.py ../agent-workplan/agent_workplan.py ../local-ai-receipt-check/receipt_check.py
+```
+
+With trusted current sibling checkouts, this synthetic demonstration proposes a task, records admission and an uncertain receipt, verifies exact receipt coverage, holds the uncertainty in both planner and checkpoint checker, rejects unsafe retry, and permits the dependent task only after a separately simulated reconciliation. The checkpoint receipt hash covers the receipt record itself; the digest inside a receipt is an artifact reference, a distinct layer. Original receipt bytes remain unchanged. No agent runs, permissions or real decisions are involved.
+
 ## Snapshot format
 
 There are exactly four fields: `graph_sha256` (lowercase 64 hex; trusted fixed task graph reference), `sequence` (integer 0..2^53-1), `previous_sha256` (null at sequence zero, otherwise lowercase 64 hex) and `tasks` (object keyed by stable, non-secret ASCII task IDs). Current sequence must equal previous + 1, task IDs and graph hash must be unchanged, and current predecessor digest must match the supplied previous snapshot. Digest is SHA-256 of canonical JSON using sorted object keys, ASCII escapes, compact separators and no newline. Use `checkpoint_audit.digest(snapshot)` or the `current_sha256` output. The supplied previous snapshot must be independently trusted; the CLI does not inspect older history.
