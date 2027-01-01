@@ -54,6 +54,41 @@ python checkpoint_audit.py --chain examples/chain.json --anchor 517f0809a0de624a
 
 The example's anchor is synthetic; in real work supply a digest independently retained by the authorized supervisor before the rest of the chain was produced. A chain is a JSON array of two to 256 adjacent snapshots, at most 200,000 aggregate task rows and 16 MB. Every transition must match in order. A failure returns HOLD and a 1-based failed transition index (0 for an invalid anchor/chain); previously validated transition count is diagnostic only, and no final state counts are returned. A completely matching chain returns final states and latest digest, not execution proof. A valid prefix is not acceptance of a broken chain. The two-file mode is unchanged.
 
+## Optional independently pinned task inventory
+
+Legacy checks compare snapshots to one another. If both omit the same task, a
+structural MATCH does not detect that omission. To require an exact independently
+reviewed inventory in addition to the existing checks, supply both new flags:
+
+```sh
+python checkpoint_audit.py examples/before.json examples/after.json --inventory examples/inventory.json --inventory-sha256 e31bc867b8478f36a41de7eee8ca9642d82d6935b47dc80b4eb1202fe9759b2c
+python checkpoint_audit.py --chain examples/chain.json --anchor 517f0809a0de624aa9bd312503765f6fdbbee4fee7bc82b85caf90f1433358e8 --inventory examples/chain-inventory.json --inventory-sha256 f11141aa75f0ae4b131d2a05081a5196645d2afc2d8c34e45cd68c88ce57a6d0
+```
+
+The pair and chain examples use different synthetic task inventories and digests. Before reviewing the snapshots,
+the supervisor independently establishes the intended graph digest and exact task
+IDs and retains the SHA-256 of the inventory file's exact bytes separately.
+The inventory JSON has exactly two fields: `graph_sha256` (lowercase 64 hex) and
+`task_ids` (a nonempty list of at most 20,000 unique non-secret task IDs, using
+the same ASCII ID rules as snapshots). The file is read once, bounded to
+16,000,000 bytes, decoded as UTF-8, and rejects duplicate JSON keys. Reordering
+task IDs leaves the expected set unchanged but changes the pinned file digest.
+
+Both flags are required together. A missing, unreadable, oversized, malformed,
+wrong-digest or invalid inventory, or a graph or task-ID-set mismatch, returns
+HOLD (exit 1) with no unexpected task IDs or final state counts. Every chain
+snapshot, including the anchor, must match the inventory. Inventory-file
+admission failures occur before reading snapshots; a mismatch at the chain
+anchor reports failed transition 0. Existing snapshot/anchor/transition
+validation and chain bounds still apply. A successful strict check adds
+`inventory_match: true` to the MATCH result. Omitting both flags leaves legacy
+behavior and output unchanged, including intentional empty task maps.
+
+The inventory is an independent input, not derived from or approved by a worker.
+Its digest binds bytes, not identity or the actual completeness of the
+supervisor's graph. A match does not prove execution, receipt authenticity,
+semantic correctness, or authorization.
+
 ## Security and limitations
 
 Checkpoint links are integrity comparisons, **not signatures**. A party that controls both snapshots can recompute them. Use a trusted immutable previous checkpoint and independent access controls, verify real receipts/artifacts and reconciliation records externally, and serialize writes using a manager lock or transaction. A match cannot prove that an external action was authorized or occurred. The tool checks supplied graph-hash and receipt-hash shape and consistency, not their underlying bytes or provenance. It never executes scripts, grants access, calls a model or mutates files. Do not store credentials, private prompts or personal data in task IDs. MIT licensed.
